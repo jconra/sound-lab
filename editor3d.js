@@ -9,14 +9,15 @@
 // Public API mirrors createEditor(): loadPatch(p), getPatch(), audition(), plus
 // onFire()/onStop() the host calls so the in-node viz knows playback state.
 //
-// opts: { onChange, getLevel():0..1 (cable pulse), getWave():Uint8Array|null (OUT scope) }
+// opts: { onChange, getLevel():0..1 (cable pulse), getWave():Uint8Array|null (OUT scope),
+//         clips(): the recordings a CLIP node can choose (names under clips/), getClip(file): its decoded AudioBuffer or null }
 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.140.0/build/three.module.js';
-import { NODE_SPECS, DEFAULTS, helpFor } from './specs.js?v=20260920';
+import { NODE_SPECS, DEFAULTS, helpFor } from './specs.js?v=20261218a';
 import { WAVE_PRESETS } from './waves.js?v=20260920';
 
-const CAT_COLOR = { osc: '#00d8ff', noise: '#4ad07a', filter: '#ffcf4d', shaper: '#ff7a3c', gain: '#5a9bff', delay: '#46c0b8', cv: '#c879ff', reverb: '#7a9ac0', master: '#00eeff' };
-const VIZ_NODES = new Set(['osc', 'noise', 'env', 'out']);
+const CAT_COLOR = { osc: '#00d8ff', noise: '#4ad07a', filter: '#ffcf4d', shaper: '#ff7a3c', gain: '#5a9bff', delay: '#46c0b8', clip: '#ff9f6b', cv: '#c879ff', reverb: '#7a9ac0', master: '#00eeff' };
+const VIZ_NODES = new Set(['osc', 'noise', 'env', 'out', 'clip']);
 
 const CANVAS_W = 256;            // node canvas LOGICAL px width (height computed per node)
 const SS = 3;                    // supersample: render the face texture at SS× native px so it stays crisp when zoomed in
@@ -49,6 +50,8 @@ export function createEditor3D(root, opts = {}) {
   const getWave = opts.getWave || (() => null);
   const onLiveValue = opts.onLiveValue || (() => {});   // push a VALUE-node change to the playing voice (no rebuild)
   const onPersist = opts.onPersist || onChange;         // save the edit without rebuilding the voice
+  const clipList = opts.clips || (() => []);            // the recordings in clips/ a CLIP node can play
+  const getClip = opts.getClip || (() => null);         // a recording's decoded samples, for the CLIP node's picture
 
   let patch = { name: 'untitled', dur: 2, nodes: [], cables: [] };
   const nodes = {};   // id -> { node, group, face, canvas, c2d, tex, plugs:{port:mesh}, dimsH, hitRects, dirty }
@@ -261,6 +264,20 @@ export function createEditor3D(root, opts = {}) {
     for (const [key, ps] of visibleParams(node)) {
       const row = document.createElement('div'); row.className = 'ictl';
       const lbl = document.createElement('span'); lbl.className = 'ilbl'; lbl.textContent = key;
+      if (ps.clip) {
+        // (a CLIP's recording: one of the files in the lab's clips/ folder)
+        const sel = document.createElement('select'); sel.className = 'iwavesel'; sel.style.color = col;
+        sel.style.minWidth = '0'; sel.style.width = '100%'; sel.style.fontSize = '11px';   // (a long file name stays inside the box)
+        const have = clipList(), names = node[key] && !have.includes(node[key]) ? [node[key], ...have] : have;
+        if (!names.length) { const o = document.createElement('option'); o.value = ''; o.textContent = '(no recordings in clips/)'; sel.appendChild(o); }
+        for (const f of names) { const o = document.createElement('option'); o.value = f; o.textContent = f; sel.appendChild(o); }
+        sel.value = node[key] || '';
+        sel.addEventListener('change', () => { node[key] = sel.value; drawNode(rec); audition(); });
+        row.append(lbl, sel); body.appendChild(row);
+        const desc = helpFor(node.type, key);
+        if (desc) { const dd = document.createElement('div'); dd.className = 'idesc'; dd.textContent = desc; body.appendChild(dd); }
+        continue;
+      }
       if (ps.options) {
         const segw = document.createElement('div'); segw.className = 'iseg';
         ps.options.forEach(opt => {
@@ -325,6 +342,7 @@ export function createEditor3D(root, opts = {}) {
       if (n.type === 'out' && n.gain === undefined) n.gain = 0.85;        // OUT gain = master volume
       if (n.type === 'gain' && n.gain === undefined) n.gain = 0;          // VCA: always show the knob (0 = closed, open it or wire an ENV)
       if (n.type === 'noise') { const d = DEFAULTS.noise; for (const k in d) if (n[k] === undefined) n[k] = d[k]; }   // always show the full face (mode toggle etc.)
+      if (n.type === 'clip') { const d = DEFAULTS.clip; for (const k in d) if (n[k] === undefined) n[k] = d[k]; }     // (every knob of a recording shown)
       if (n.type === 'env') { if (n.sustain === undefined) n.sustain = 0.6; if (n.release === undefined) n.release = 0.3; }   // expose ADSR knobs
       if (['env', 'value'].includes(n.type) && n.delay === undefined) n.delay = 0;   // envelopes/value carry the timing knob (sources run continuously)
     });
@@ -537,7 +555,8 @@ export function createEditor3D(root, opts = {}) {
     let y = headH + 4;
     for (const [key, ps] of params) {
       const rect = { key, x: 0, y, w: W, h: rowH };
-      if (ps.options) { drawSeg(g, rect, key, ps, node[key], col); rect.kind = 'seg'; rect.opts = ps.options; }
+      if (ps.clip) { drawFile(g, rect, key, node[key], col); rect.kind = 'file'; }
+      else if (ps.options) { drawSeg(g, rect, key, ps, node[key], col); rect.kind = 'seg'; rect.opts = ps.options; }
       else {
         const ps2 = effectiveRange(node, key, ps);
         const drv = cvDriverFor(node.id, key);     // CV-driven? value node SETs (show its value), else MOD (show base + '~')
@@ -620,6 +639,26 @@ export function createEditor3D(root, opts = {}) {
     return v / pk;
   }
 
+  // a CLIP's recording on its face: its name (the file under clips/, without the project folder)
+  function drawFile(g, rect, key, val, col) {
+    const cy = rect.y + rect.h / 2;
+    g.font = '11px Courier New, monospace'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.fillStyle = '#b6d8e8'; g.fillText(key, 12, cy);
+    const name = val ? String(val).split('/').pop() : '(choose one)';
+    g.font = '700 12px Courier New, monospace'; g.fillStyle = val ? col : '#6a8a9a';
+    let t = name; while (t.length > 4 && g.measureText(t).width > rect.w - 64) t = t.slice(0, -2);
+    g.fillText(t === name ? t : t + '…', 54, cy);
+  }
+  // a recording's outline for the CLIP node's picture: the loudest sample in each of `n` slices, made once a recording
+  const _clipPeaks = new WeakMap();
+  function clipPeaks(buf, n) {
+    let p = _clipPeaks.get(buf); if (p && p.length === n) return p;
+    p = new Float32Array(n); const d = buf.getChannelData(0), per = Math.max(1, Math.floor(d.length / n));
+    for (let i = 0; i < n; i++) { let m = 0; for (let j = i * per, e = Math.min(d.length, j + per); j < e; j++) { const v = Math.abs(d[j]); if (v > m) m = v; } p[i] = m; }
+    let top = 1e-6; for (const v of p) top = Math.max(top, v); for (let i = 0; i < n; i++) p[i] /= top;
+    _clipPeaks.set(buf, p); return p;
+  }
+
   function drawSeg(g, rect, key, ps, val, col) {
     const cy = rect.y + rect.h / 2;
     g.font = '11px Courier New, monospace'; g.textBaseline = 'middle'; g.textAlign = 'left';
@@ -689,6 +728,22 @@ export function createEditor3D(root, opts = {}) {
       if (playing) {
         const px = x0 + clamp((t % (total * 1.4)) / total, 0, 1) * w;
         g.strokeStyle = '#ffffff'; g.globalAlpha = 0.6; g.beginPath(); g.moveTo(px, top); g.lineTo(px, top + H); g.stroke(); g.globalAlpha = 1;
+      }
+    } else if (node.type === 'clip') {
+      // (the recording's outline, from `start`; a playhead at the speed it plays while the patch sounds)
+      const buf = node.file ? getClip(node.file) : null;
+      if (!buf) { g.fillStyle = '#6a8a9a'; g.font = '10px Courier New, monospace'; g.textBaseline = 'middle'; g.fillText(node.file ? 'loading the recording…' : 'no recording chosen', x0 + 6, mid); }
+      else {
+        const pk = clipPeaks(buf, Math.round(w)), s0 = Math.min(1, (node.start || 0) / buf.duration);
+        g.fillStyle = hexA(col, 0.75);
+        for (let i = 0; i < pk.length; i++) { const hh = Math.max(1, pk[i] * (H / 2 - 2)); g.globalAlpha = i / pk.length < s0 ? 0.3 : 1; g.fillRect(x0 + i, mid - hh, 1, hh * 2); }
+        g.globalAlpha = 1;
+        if (playing) {
+          const u = s0 + Math.max(0, t - (node.delay || 0)) * (node.speed ?? 1) / buf.duration;
+          if (u <= 1) { g.strokeStyle = '#ffffff'; g.globalAlpha = 0.7; g.beginPath(); g.moveTo(x0 + u * w, top); g.lineTo(x0 + u * w, top + H); g.stroke(); g.globalAlpha = 1; }
+        }
+        g.fillStyle = '#9bbccc'; g.font = '9px Courier New, monospace'; g.textBaseline = 'top';
+        g.fillText((buf.duration / Math.max(0.01, node.speed ?? 1)).toFixed(2) + ' s', x0 + 4, top + 2);
       }
     } else if (node.type === 'out') {
       const wave = getWave();
@@ -1101,6 +1156,7 @@ export function createEditor3D(root, opts = {}) {
   let _addN = 0;
   function addNode(type) {
     const node = Object.assign({ id: uid(type), type, name: '' }, JSON.parse(JSON.stringify(DEFAULTS[type] || {})));
+    if (type === 'clip' && !node.file) node.file = clipList()[0] || '';   // (a new CLIP starts on the first recording there is)
     if (_addAt) { node.x = _addAt.x; node.y = _addAt.y; }       // dropped from the context menu → spawn at that spot
     else { node.x = target.x / LAYOUT_S + (_addN % 5) * 26; node.y = -target.y / LAYOUT_S + (_addN % 5) * 18; }   // fallback: view center, staggered
     _addN++;
@@ -1296,6 +1352,7 @@ export function createEditor3D(root, opts = {}) {
   function onStop() { playing = false; Object.values(nodes).forEach(rec => { if (rec.hasViz) drawNode(rec); }); }
 
   return { loadPatch, getPatch, audition: () => onChange(), onFire, onStop, frameAll,
+           redraw: () => Object.values(nodes).forEach(drawNode),   // (every node's face again: a recording has just come in)
            inspect: (id) => { const rec = nodes[id]; if (rec) openInspector(rec); return !!rec; } };   // open a node's inspector by id (tests, and anything else that cannot click)
 }
 

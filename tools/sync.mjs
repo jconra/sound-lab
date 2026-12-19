@@ -3,10 +3,14 @@
 //
 //   node tools/sync.mjs <project> <where>    write <project>'s copy to the file <where> (or to <where>/patch.js if a folder)
 //   node tools/sync.mjs --check              for each game on this machine: is its copy what this would write? if not, what differs
+//   node tools/sync.mjs --list               write clips/list.json, the recordings in clips/ (the lab's CLIP node chooses from it)
 //
 // A game's copy is ONE file, the one it imports today, with the same exports as the lab's patch.js: the engine exactly as
 // engine.js has it, then PATCH_PRESETS holding that project's sounds (sounds/<project>.js) and the shared ones it plays
 // (sounds/shared.js, by name in SHARED_FOR). Its first line says it was made here, at which commit, and not to edit it.
+// RECORDINGS: a project whose sounds play recordings (CLIP nodes) gets each recording its patches name copied from clips/
+// to a clips/ folder beside its copy, by the same path (clips/dino/duckbill_warning.mp3 -> <its folder>/clips/dino/...),
+// where the engine looks for them; --check compares those files too, byte for byte.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,17 +22,18 @@ const HOME = os.homedir();
 
 // where each project's sounds are written, and the name the file exports them under
 const SOUNDS = {
-  rmrf: 'RMRF_PATCHES', mathwood: 'MATHWOOD_PATCHES', 'pi-nebula': 'PI_NEBULA_PATCHES', shared: 'SHARED_PATCHES',
+  rmrf: 'RMRF_PATCHES', mathwood: 'MATHWOOD_PATCHES', 'pi-nebula': 'PI_NEBULA_PATCHES', dino: 'DINO_PATCHES', shared: 'SHARED_PATCHES',
 };
 // The shared sounds (SYNTH, DEMO) each game plays, by name. None today: RMRF's and Mathwood's copies carry the six of
 // them, but nothing in either game plays one (2026-11-24, read through each game's code).
-const SHARED_FOR = { rmrf: [], mathwood: [], 'pi-nebula': [] };
+const SHARED_FOR = { rmrf: [], mathwood: [], 'pi-nebula': [], dino: [] };
 // The games' copies on this machine (paths from the home folder), for --check. (patchesIn: a game that keeps its sounds
 // in a second file; none does today, Pi Nebula's copy has been the synced file since 2026-11-24.)
 const COPIES = {
   rmrf: [{ file: 'rmrf/js/patch.js' }, { file: 'rmrf/vehicle-designer/js/patch.js' }],
   mathwood: [{ file: 'math-games/mathwood-valley/src/audio/patch.js' }],
   'pi-nebula': [{ file: 'math-games/pi-nebula/src/audio/patch.js' }],
+  dino: [{ file: 'math-games/labs/dino/audio/patch.js' }],
 };
 
 const read = (f) => fs.readFileSync(path.join(LAB, f), 'utf8');
@@ -94,6 +99,21 @@ export function build(project) {
     `export const PATCH_PRESETS = {${body}\n};\n`;
 }
 
+// ── the recordings ────────────────────────────────────────────────────────────────────────────────────────────────
+// the recordings a copy's sounds name (CLIP nodes), as paths under clips/
+async function clipsNamed(text) {
+  const P = (await asModule(text)).PATCH_PRESETS || {}, out = new Set();
+  for (const p of Object.values(P)) for (const n of p.nodes || []) if (n.type === 'clip' && n.file) out.add(n.file);
+  return [...out].sort();
+}
+// every recording in clips/ (what clips/list.json should say)
+function clipsHere() {
+  const root = path.join(LAB, 'clips'), out = [];
+  const walk = (dir) => { if (!fs.existsSync(dir)) return; for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const f = path.join(dir, e.name); if (e.isDirectory()) walk(f); else if (/\.(mp3|ogg|m4a|wav|opus)$/i.test(e.name)) out.push(path.relative(root, f).split(path.sep).join('/')); } };
+  walk(root); return out.sort();
+}
+function writeList() { const l = clipsHere(); fs.writeFileSync(path.join(LAB, 'clips', 'list.json'), JSON.stringify(l, null, 1) + '\n'); return l; }
+
 // ── checking a copy ───────────────────────────────────────────────────────────────────────────────────────────────
 const asModule = (text) => import('data:text/javascript;base64,' + Buffer.from(text).toString('base64'));
 const isComment = (l) => { const t = l.trim(); return t === '' || t.startsWith('//'); };
@@ -136,6 +156,13 @@ function patchDiff(a, b) {   // a few words on how patch a (the game's) differs 
 
 async function check() {
   let differ = 0;
+  // (the lab's own list of its recordings)
+  const listF = path.join(LAB, 'clips', 'list.json'), want = clipsHere();
+  let have = null; try { have = JSON.parse(fs.readFileSync(listF, 'utf8')); } catch (e) { /* none */ }
+  if (want.length || have) {
+    if (isDeepStrictEqual(have, want)) console.log(`clips/list.json: the ${want.length} recording(s) in clips/`);
+    else { differ++; console.log(`clips/list.json is not what is in clips/ (node tools/sync.mjs --list writes it): it says ${JSON.stringify(have)}, clips/ has ${JSON.stringify(want)}`); }
+  }
   for (const [project, copies] of Object.entries(COPIES)) {
     const want = build(project), W = await asModule(want);
     for (const c of copies) {
@@ -145,7 +172,16 @@ async function check() {
       const have = fs.readFileSync(file, 'utf8');
       const madeAt = have.startsWith('// MADE BY THE SOUND LAB') ? (have.match(/at commit ([^.]*)\./) || [])[1] : null;
       const body = (t) => t.slice(t.startsWith('// MADE BY THE SOUND LAB') ? t.indexOf('\n') + 1 : 0);
-      if (body(have) === body(want)) { console.log(`  the same as the Sound Lab would write (made at commit ${madeAt})`); continue; }
+      // (its recordings: each the patches name, beside the copy, the same bytes as the lab's)
+      const named = await clipsNamed(want), clipBad = [];
+      for (const f of named) {
+        const mine = path.join(LAB, 'clips', f), theirs = path.join(path.dirname(file), 'clips', f);
+        if (!fs.existsSync(mine)) clipBad.push(`${f}: not in the lab's clips/ (a patch names it)`);
+        else if (!fs.existsSync(theirs)) clipBad.push(`${f}: missing beside the game's copy`);
+        else if (!fs.readFileSync(mine).equals(fs.readFileSync(theirs))) clipBad.push(`${f}: differs from the lab's`);
+      }
+      if (named.length) console.log(clipBad.length ? `  recordings: ${named.length - clipBad.length} of ${named.length} the same as the lab's; ${clipBad.join('; ')}` : `  recordings: all ${named.length} the same as the lab's`);
+      if (body(have) === body(want)) { if (clipBad.length) differ++; else console.log(`  the same as the Sound Lab would write (made at commit ${madeAt})`); continue; }
       differ++;
       console.log(madeAt ? `  made at commit ${madeAt}, and differs from what the Sound Lab would write now:` : '  not made by this script (a hand-made copy), and differs:');
       // engine
@@ -193,13 +229,18 @@ async function check() {
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   const [a, b] = process.argv.slice(2);
   if (a === '--check') process.exitCode = (await check()) ? 1 : 0;
+  else if (a === '--list') { const l = writeList(); console.log(`wrote clips/list.json: ${l.length} recording(s)${l.length ? ': ' + l.join(', ') : ''}`); }
   else if (a && b) {
     let where = path.resolve(b);
     if (fs.existsSync(where) && fs.statSync(where).isDirectory()) where = path.join(where, 'patch.js');
     const text = build(a);
+    // (the recordings its sounds name, first: a copy is never written that names one the lab does not have)
+    const named = await clipsNamed(text);
+    for (const f of named) if (!fs.existsSync(path.join(LAB, 'clips', f))) throw new Error(`a ${a} sound names the recording '${f}', which is not in the lab's clips/`);
     fs.writeFileSync(where, text);
+    for (const f of named) { const to = path.join(path.dirname(where), 'clips', f); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(LAB, 'clips', f), to); }
     const n = Object.keys((await asModule(text)).PATCH_PRESETS).length;
-    console.log(`wrote ${where}: the engine and ${n} of ${a}'s sounds`);
+    console.log(`wrote ${where}: the engine and ${n} of ${a}'s sounds${named.length ? `, and beside it ${named.length} recording(s): ` + named.map((f) => 'clips/' + f).join(', ') : ''}`);
   } else {
     console.log('node tools/sync.mjs <project> <where>   (project: ' + Object.keys(SHARED_FOR).join(', ') + ')\nnode tools/sync.mjs --check');
     process.exitCode = 2;

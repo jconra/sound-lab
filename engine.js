@@ -24,6 +24,8 @@
 //   filter — biquad ; gain — VCA *and* mixer/bus ; shaper — grit
 //   env    — ADSR-ish CV (the "off switch") ; value — constant CV (a patchable knob)
 //   send (reverb) ; out (→ destination)
+//   clip   — a RECORDING played as a source (an animal's call, a voice): the patch names its file under clips/, it does
+//            not hold it (see "RECORDINGS" below)
 //
 // Signature mirrors gunsynth's playShot(ctx, noise, dest, reverbInput, …) so the two
 // can be A/B rendered against each other for fidelity.
@@ -273,9 +275,78 @@ function bSend(ctx, n, reverbInput) {
   return { in: g, out: g, params: { gain: g.gain }, starts: [], at: 0 };
 }
 
+// ════════════════════════════════════════════════════════════════════════════════
+//  RECORDINGS — the clip node. A recording (an ElevenLabs call, a voice) played as a source, cabled like an
+//  oscillator or the noise: into filters, gains, envelopes, sends, out. The patch stays plain data: the node NAMES
+//  its recording, a file under clips/ by project ('dino/duckbill_warning.mp3'), and never holds it.
+//    file  — the recording, as a path under clips/
+//    speed — 1 as recorded; higher is higher and shorter (2: an octave up in half the time: a small animal, a baby),
+//            lower is lower and longer (0.5: an octave down, twice as long: a big one). Its plug takes CV as the
+//            noise's `rate` does (it is the recording's playbackRate)
+//    level — output level (CV-able); start — seconds into the recording where it starts; delay — wait after FIRE
+//  A recording has to be fetched and decoded before it can sound, and that takes a moment, so it is done ahead:
+//    loadClip(ctx, file[, url])  fetch and decode it once (url: clips/<file> beside this file unless given: the lab's
+//                                clips/, or the clips/ that tools/sync.mjs copies beside a game's copy). A promise of the
+//                                decoded recording, or null if it could not be had; it never throws. Decoding is the
+//                                browser's own, off the page's thread, so nothing waits on it.
+//    loadPatchClips(ctx, patch)  every recording a patch names (a game calls it when its sound starts up)
+//    setClip(file, audioBuffer)  hand one over already decoded (an offline render rig that decoded it itself)
+//    clipBuffer(file), clipsOf(patch), setClipBase(url)
+//  A patch played before its recording is in: that clip is silent this time, nothing throws, and its fetch is started
+//  so it sounds the next time. A file that cannot be had is said once on the console and tried again after a wait.
+//  patchAutoStopTime counts a clip's length at the speed it plays (its recording's own length, once it is in).
+// ════════════════════════════════════════════════════════════════════════════════
+const _clips = new Map();            // file -> { buf, wait (a promise while it loads), failedAt }
+const CLIP_RETRY = 10;               // (s: a recording that could not be had is not asked for again for this long)
+let _clipBase = null;
+try { _clipBase = new URL('./clips/', import.meta.url).href; } catch (e) { /* no base (a copy read from a data: URL, in a check) */ }
+export function setClipBase(url) { _clipBase = url; }
+export function clipBuffer(file) { const c = _clips.get(file); return c && c.buf ? c.buf : null; }
+export function setClip(file, buf) { _clips.set(file, { buf, wait: null, failedAt: 0 }); }
+export function clipsOf(patch) { return [...new Set(patch.nodes.filter((n) => n.type === 'clip' && n.file && !n.disabled).map((n) => n.file))]; }
+const _clipClock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+export function loadClip(ctx, file, url = null) {
+  const c = _clips.get(file);
+  if (c && c.buf) return Promise.resolve(c.buf);
+  if (c && c.wait) return c.wait;
+  if (c && c.failedAt && _clipClock() - c.failedAt < CLIP_RETRY) return Promise.resolve(null);
+  const told = !!(c && c.told);
+  const rec = { buf: null, wait: null, failedAt: 0, told };
+  const fail = (why) => {
+    rec.wait = null; rec.failedAt = _clipClock();
+    if (!rec.told) { rec.told = true; console.error(`Sound Lab engine: the recording '${file}' could not be had (${why}); its clip stays silent until it can`); }
+    return null;
+  };
+  let from = url;
+  try { if (!from) from = new URL(file, _clipBase).href; } catch (e) { from = null; }
+  if (!from || typeof fetch !== 'function') { _clips.set(file, rec); return Promise.resolve(fail(from ? 'no fetch here' : 'no clips/ folder to find it in')); }
+  rec.wait = fetch(from)
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))))
+    // (the callback form too, for older Safari; whichever answers first)
+    .then((ab) => new Promise((res, rej) => { try { const p = ctx.decodeAudioData(ab, res, () => rej(new Error('could not be decoded'))); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } }))
+    .then((buf) => { rec.buf = buf; rec.wait = null; return buf; }, (e) => fail(e && e.message ? e.message : String(e)));
+  _clips.set(file, rec);
+  return rec.wait;
+}
+export function loadPatchClips(ctx, patch) { return Promise.all(clipsOf(patch).map((f) => loadClip(ctx, f))); }
+function bClip(ctx, n, t0) {
+  const out = ctx.createGain(); out.gain.value = n.level ?? 1;
+  const buf = n.file ? clipBuffer(n.file) : null;
+  if (!buf) { if (n.file) loadClip(ctx, n.file); return { in: null, out, params: { level: out.gain }, starts: [], at: t0 }; }   // (not in yet: silent this time)
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  src.playbackRate.value = n.speed ?? 1;
+  src.connect(out);
+  return { in: null, out, params: { speed: src.playbackRate, level: out.gain }, starts: [src], at: t0 + (n.delay || 0), offset: Math.min(buf.duration, Math.max(0, n.start || 0)) };
+}
+// a clip's end, in seconds from FIRE, at the speed it plays (0 while its recording is not in: it is silent then)
+function clipEndTime(n) {
+  const buf = n.file ? clipBuffer(n.file) : null; if (!buf) return 0;
+  return (n.delay || 0) + Math.max(0, buf.duration - Math.max(0, n.start || 0)) / Math.max(0.01, n.speed ?? 1);
+}
+
 // (noise/out/send are handled specially — they need the shared buffer / dest / reverb)
 const BUILDERS = {
-  osc: bOsc, filter: bFilter, gain: bGain, shaper: bShaper, delay: bDelay, env: bEnv, value: bValue, math: bMath,
+  osc: bOsc, filter: bFilter, gain: bGain, shaper: bShaper, delay: bDelay, env: bEnv, value: bValue, math: bMath, clip: bClip,
 };
 
 // ════════════════════════════════════════════════════════════════════════════════
@@ -296,20 +367,23 @@ function envEndTime(n) {
 //   • all envelopes one-shot / timed-hold → stop right after the LAST one finishes (its natural end),
 //   • any HELD envelope (sustain > 0, no hold) → the voice lives for the patch's `dur`, then releases,
 //   • no envelopes at all → null (runs until STOP).
+//   • a CLIP (a recording) is an off switch too: it ends when its recording does, at the speed it plays; the voice
+//     lasts until the later of that and its envelopes' ends (a held envelope: the later of `dur` and the clip's end).
 // (Replaces the old graph analysis that only auto-stopped when EVERY audio path was gated by an
 //  env-VCA — which read as "engine-brain": deleting one env could silently turn an SFX into a drone.)
 export function patchAutoStopTime(patch) {
-  let maxEnd = 0, hasEnv = false, hasHeld = false;
+  let maxEnd = 0, hasEnv = false, hasHeld = false, hasClip = false, clipEnd = 0;
   for (const n of patch.nodes) {
+    if (n.type === 'clip' && !n.disabled) { hasClip = true; clipEnd = Math.max(clipEnd, clipEndTime(n)); continue; }
     if (n.type !== 'env' || n.disabled) continue;
     hasEnv = true;
     const e = envEndTime(n);
     if (!isFinite(e)) hasHeld = true;                       // a held env (sustain>0, no timed hold)
     else maxEnd = Math.max(maxEnd, e);
   }
-  if (!hasEnv) return null;                                 // no envelopes → deliberate drone (engines)
-  if (hasHeld) return (patch.dur || 3) + 0.2;               // held env → voice lasts `dur`, then release/stop
-  return maxEnd + 0.2;                                      // all one-shot → stop after the last envelope
+  if (!hasEnv && !hasClip) return null;                     // no envelopes and no recording → deliberate drone (engines)
+  if (hasHeld) return Math.max(patch.dur || 3, clipEnd) + 0.2;   // held env → voice lasts `dur` (or to its clip's end), then release/stop
+  return Math.max(maxEnd, clipEnd) + 0.2;                   // all one-shot → stop after the last envelope or recording
 }
 // A patch is "finite" (auto-stops) iff the rule above schedules an end.
 export function patchIsFinite(patch) { return patchAutoStopTime(patch) != null; }
@@ -337,6 +411,7 @@ export function patchIsFinite(patch) { return patchAutoStopTime(patch) != null; 
 //          drum's length is the drum, not the note, and stretching it would just detune the hit.
 //   gain — velocity, into the OUT node.
 //
+// A CLIP (a recording) is transposed by its speed, as a tape is: higher and shorter, or lower and longer.
 // NOISE is deliberately never transposed. It is what the drums are made of, and pitching a snare
 // with the melody is not a thing anybody wants.
 export function voicePatch(patch, { semi = 0, gain = 1, len = null } = {}) {
@@ -357,6 +432,7 @@ export function voicePatch(patch, { semi = 0, gain = 1, len = null } = {}) {
   };
   const nodes = patch.nodes.map(n => {
     if (n.type === 'osc') return scale(n, ['freq', 'freqMod']);
+    if (n.type === 'clip') return { ...n, speed: (n.speed ?? 1) * r };
     if (n.type === 'filter') return scale(n, ['freq', 'freqPeak', 'freqEnd']);
     if (n.type === 'out')
       return { ...n, gain: (n.gain ?? 1) * gain };
@@ -412,7 +488,7 @@ export function playPatch(ctx, noise, dest, reverbInput, patch, onEnded, opts = 
   const sources = [];
   for (const id in built) {
     const b = built[id]; if (!b || !b.starts) continue;
-    for (const src of b.starts) { try { src.start(b.at ?? t0); } catch (e) {} sources.push(src); }
+    for (const src of b.starts) { try { if (b.offset) src.start(b.at ?? t0, b.offset); else src.start(b.at ?? t0); } catch (e) {} sources.push(src); }
   }
 
   // outputs to fade on teardown (out → dest, send → reverb) so stopping doesn't click
