@@ -267,6 +267,7 @@ export function createEditor3D(root, opts = {}) {
       if (ps.clip) {
         // (a CLIP's recording: one of the files in the lab's clips/ folder)
         const sel = document.createElement('select'); sel.className = 'iwavesel'; sel.style.color = col;
+        sel.style.minWidth = '0'; sel.style.width = '100%'; sel.style.fontSize = '11px';   // (a long file name stays inside the box)
         const have = clipList(), names = node[key] && !have.includes(node[key]) ? [node[key], ...have] : have;
         if (!names.length) { const o = document.createElement('option'); o.value = ''; o.textContent = '(no recordings in clips/)'; sel.appendChild(o); }
         for (const f of names) { const o = document.createElement('option'); o.value = f; o.textContent = f; sel.appendChild(o); }
