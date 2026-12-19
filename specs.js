@@ -8,6 +8,7 @@ const r = (min, max, step, log) => ({ min, max, step, log });   // log:true → 
 const seg = (...options) => ({ options });
 const WAVES = ['sine', 'square', 'sawtooth', 'triangle', 'custom'];
 const FILT = ['lowpass', 'bandpass', 'highpass'];
+const CLIPFILE = { clip: true };   // a recording's name, chosen from the lab's clips/ (clips/list.json)
 
 // out: 'audio' | 'cv' | null(sink) ; hasIn: accepts an audio input ; cv: param plugs
 export const NODE_SPECS = {
@@ -17,6 +18,9 @@ export const NODE_SPECS = {
   noise:  { title: 'NOISE',  cat: 'noise',  hasIn: false, out: 'audio',
             params: [['freq', r(0.1, 600, 0.1, true)], ['steps', r(1, 256, 1)], ['rate', r(0.25, 2, 0.01)], ['level', r(0, 2, 0.01)], ['loopLen', r(0.4, 2.5, 0.05)]],
             cv: ['rate', 'level'] },
+  clip:   { title: 'CLIP',   cat: 'clip',   hasIn: false, out: 'audio',   // a recording (clips/<project>/...) played as a source
+            params: [['file', CLIPFILE], ['speed', r(0.25, 4, 0.01, true)], ['level', r(0, 2, 0.01)], ['start', r(0, 10, 0.01)], ['delay', r(0, 3, 0.01)]],
+            cv: ['speed', 'level'] },
   filter: { title: 'FILTER', cat: 'filter', hasIn: true,  out: 'audio',
             params: [['ftype', seg(...FILT)], ['freq', r(20, 12000, 10)], ['freqPeak', r(20, 12000, 10)], ['freqEnd', r(20, 12000, 10)], ['attack', r(0, 1, 0.005)], ['glide', r(0, 2, 0.01)], ['dur', r(0, 3, 0.01)], ['Q', r(0.1, 16, 0.1)]], cv: ['freq', 'Q'] },
   gain:   { title: 'GAIN',   cat: 'gain',   hasIn: true,  out: 'audio',
@@ -65,6 +69,11 @@ export const HELP = {
   value: 'Constant level sent to whatever it’s wired to (adds onto that param).',
   'math:mul': 'Multiplier. Output = input × mul. Wire a CV (ENV/LFO/VALUE) into the input, then fan the output out at different scales — e.g. ×1 into noise.rate AND ×800 into osc.freq from the same source. Negative inverts the signal.',
   // type-specific overrides
+  'clip:file': 'The recording this plays: a file in the Sound Lab\'s clips/ folder, by project. The patch only names it; a game gets its own copy of the file with its sounds (tools/sync.mjs).',
+  'clip:speed': 'How fast the recording plays: 1 as recorded; 2 an octave higher and half as long (a small animal or a baby), 0.5 an octave lower and twice as long (a big one). Wire CV here to bend it as it plays.',
+  'clip:level': 'Output level of the recording - volume as audio, or depth when wired into a param.',
+  'clip:start': 'Where in the recording it starts (seconds from its beginning).',
+  'clip:delay': 'Wait this long after FIRE before the recording starts (seconds).',
   'osc:freq': 'Base pitch in Hz. Wire an ENV (or LFO) into this plug and set freqMod for the sweep depth.',
   'osc:freqMod': 'Pitch-sweep depth: Hz added per unit of CV wired into the freq plug. With a one-shot ENV + tiny attack, positive values give a high→base drop (classic kick/tom). Negative dips below base. 0 = no sweep.',
   'filter:freq': 'Cutoff frequency (Hz).',
@@ -81,6 +90,7 @@ export const helpFor = (type, key) => HELP[`${type}:${key}`] || HELP[key] || '';
 
 export const DEFAULTS = {
   osc: { wave: 'sawtooth', freq: 220, freqMod: 0, level: 1 },
+  clip: { file: '', speed: 1, level: 1, start: 0, delay: 0 },
   noise: { rate: 1, level: 1, freq: 600, steps: 256, loopLen: 1.2 },   // defaults to white hiss (freq×steps ≫ sample rate)
   filter: { ftype: 'lowpass', freq: 1200, Q: 1 },
   gain: { gain: 0.8 },

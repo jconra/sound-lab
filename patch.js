@@ -1,6 +1,7 @@
 // patch.js — the Sound Lab's engine and all of its sounds, as the one module the lab's pages import (index.html,
 // seq.js, hob.html, hobvoice.js...). Nothing is written here: the engine is engine.js (no sounds in it), and the sounds
-// are plain data in sounds/, one file per project (rmrf.js, mathwood.js, pi-nebula.js, shared.js). A game does not
+// are plain data in sounds/, one file per project (rmrf.js, mathwood.js, pi-nebula.js, dino.js, shared.js); the recordings
+// a CLIP node plays are files in clips/, by project. A game does not
 // import this file: it carries its own copy of the engine and its own sounds, made by tools/sync.mjs (README).
 //
 // Every file under this one is imported with this file's own ?v= tag, so the one tag on index.html's import of
@@ -11,15 +12,16 @@ const { RMRF_PATCHES } = await import('./sounds/rmrf.js' + v);
 const { MATHWOOD_PATCHES } = await import('./sounds/mathwood.js' + v);
 const { PI_NEBULA_PATCHES } = await import('./sounds/pi-nebula.js' + v);
 const { SHARED_PATCHES } = await import('./sounds/shared.js' + v);
+const { DINO_PATCHES } = await import('./sounds/dino.js' + v);
 
 // the engine, under the names it always had here
 export const { makeNoiseBuffer, makeImpulse, patchAutoStopTime, patchIsFinite, voicePatch, playPatch,
-  BUILDERS, distortionCurve, rigSwitches } = E;
+  BUILDERS, distortionCurve, rigSwitches, loadClip, loadPatchClips, setClip, clipBuffer, clipsOf, setClipBase } = E;
 
 // The projects' sounds, keyed by name as always (a patch's name is its key in the lab's saved copies,
 // localStorage 'sl.patches.v1'). PATCH_PRESETS keeps the order the lab has always listed them in; a patch not in
 // LISTED comes after these, in the order of its project's file.
-const PROJECTS = { rmrf: RMRF_PATCHES, mathwood: MATHWOOD_PATCHES, 'pi-nebula': PI_NEBULA_PATCHES, shared: SHARED_PATCHES };
+const PROJECTS = { rmrf: RMRF_PATCHES, mathwood: MATHWOOD_PATCHES, 'pi-nebula': PI_NEBULA_PATCHES, dino: DINO_PATCHES, shared: SHARED_PATCHES };
 const LISTED = [
   'LURCHER — GUN A', 'JOTUN — RAIL D', 'FIREBRAT — ENGINE', 'VALKYRIE — ROCKET A', 'SYNTH — KICK',
   'DEMO — MULT (one env, 3 scales)', 'SYNTH — LASER ZAP', 'SYNTH — SNARE', 'SYNTH — HI-HAT', 'SYNTH — WOBBLE BASS',

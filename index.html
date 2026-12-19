@@ -179,8 +179,8 @@
     window.addEventListener('unhandledrejection', ev => showErr('promise', ev.reason));
   </script>
   <script type="module">
-    import { playPatch, makeNoiseBuffer, makeImpulse, PATCH_PRESETS } from './patch.js?v=20261217a';
-    import { createEditor3D } from './editor3d.js?v=20260920';
+    import { playPatch, makeNoiseBuffer, makeImpulse, PATCH_PRESETS, clipsOf, clipBuffer, loadPatchClips } from './patch.js?v=20261218a';
+    import { createEditor3D } from './editor3d.js?v=20261218a';
     import { Sequencer, SONGS, INSTRUMENTS } from './seq.js?v=20260920';
     import { createSongTab } from './songtab.js?v=20260920';
     try {
@@ -213,12 +213,19 @@
     }
 
     let voice = null, activeKey = null, baseline = null;   // baseline = snapshot of the active patch as loaded, to detect edits
+    // the recordings a CLIP node can choose: the files in clips/, as clips/list.json lists them (node tools/sync.mjs --list)
+    let CLIPS = [];
+    fetch('clips/list.json?v=20261218a').then(r => (r.ok ? r.json() : [])).then(l => { CLIPS = Array.isArray(l) ? l : []; }).catch(() => {});
+    // FIRE: a patch that names a recording not yet in waits for it (fetched and decoded once), then plays; the newest FIRE wins
+    let fireN = 0;
     function fire() {
       ensureCtx();
       if (ctx.state === 'suspended') ctx.resume();
       if (voice) { voice.stop(); voice = null; }
-      const p = editor.getPatch();
-      if (p && p.nodes.length) { voice = playPatch(ctx, noise, sfx, reverbInput, p, () => { voice = null; editor.onStop(); }); editor.onFire(); }
+      const p = editor.getPatch(), my = ++fireN;
+      const go = () => { if (p && p.nodes.length) { voice = playPatch(ctx, noise, sfx, reverbInput, p, () => { voice = null; editor.onStop(); }); editor.onFire(); } };
+      if (p && clipsOf(p).some(f => !clipBuffer(f))) loadPatchClips(ctx, p).then(() => { editor.redraw(); if (my === fireN) go(); });
+      else go();
       persist();
     }
     function stopVoice() { if (voice) { voice.stop(); voice = null; } editor.onStop(); }
@@ -227,6 +234,7 @@
       onChange: fire, getLevel, getWave,
       onLiveValue: (id, v) => { if (voice && voice.setValue) voice.setValue(id, v); },   // rev the playing voice without a rebuild
       onPersist: persist,                                                                // save the edit (no restart)
+      clips: () => CLIPS, getClip: clipBuffer,                                           // the CLIP node's recordings
     });
 
     // ── patch rail (collapsible — tap PATCHES to toggle; starts collapsed on phones) ──
@@ -281,7 +289,7 @@
     const GROUP_ORDER = ['ENGINES', 'GUNS', 'SYNTH', 'PATCHES', 'MINE'];   // rail section order
     const VEHICLE_ORDER = ['Lurcher', 'Firebrat', 'Valkyrie', 'Jotun'];    // match the Vehicle Designer tab order
     // the rail is by project, then by type: a project (sounds/<project>.js) folds shut and stays as it was left
-    const PROJECTS = [['rmrf', 'RMRF'], ['mathwood', 'Mathwood'], ['pi-nebula', 'Pi Nebula'], ['shared', 'Shared'], ['mine', 'Mine']];
+    const PROJECTS = [['rmrf', 'RMRF'], ['mathwood', 'Mathwood'], ['pi-nebula', 'Pi Nebula'], ['dino', 'Dino'], ['shared', 'Shared'], ['mine', 'Mine']];
     const FOLD_KEY = 'sl.rail.folded.v1';
     let folded = (() => { try { return new Set(JSON.parse(localStorage.getItem(FOLD_KEY)) || []); } catch { return new Set(); } })();
     function toggleFold(proj) {
