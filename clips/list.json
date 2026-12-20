@@ -1,18 +1,27 @@
 [
  "dino/bighunter_call.mp3",
+ "dino/bighunter_hurt.mp3",
  "dino/bighunter_warning.mp3",
  "dino/duckbill_call.mp3",
+ "dino/duckbill_hurt.mp3",
  "dino/duckbill_warning.mp3",
  "dino/flyer_call.mp3",
+ "dino/flyer_hurt.mp3",
  "dino/flyer_warning.mp3",
  "dino/horned_call.mp3",
+ "dino/horned_hurt.mp3",
  "dino/horned_warning.mp3",
  "dino/little_call.mp3",
+ "dino/little_hurt.mp3",
  "dino/little_warning.mp3",
  "dino/longneck_call.mp3",
+ "dino/longneck_hurt.mp3",
  "dino/longneck_warning.mp3",
  "dino/raptor_call.mp3",
+ "dino/raptor_hurt.mp3",
  "dino/raptor_warning.mp3",
  "dino/runner_call.mp3",
- "dino/runner_warning.mp3"
+ "dino/runner_hurt.mp3",
+ "dino/runner_warning.mp3",
+ "dino/sea_breath.mp3"
 ]
