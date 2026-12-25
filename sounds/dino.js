@@ -1046,7 +1046,7 @@ export const DINO_PATCHES = {
     { id: 'sum', type: 'gain', name: 'all of it', gain: 1 },
     { id: 'top', type: 'filter', name: 'top end off', ftype: 'lowpass', freq: 9000, Q: 0.4 },
     { id: 'air', type: 'send', name: 'air', gain: 0.1 },
-    { id: 'out', type: 'out', name: 'output', gain: 0.62 },
+    { id: 'out', type: 'out', name: 'output', gain: 0.5 },
   ], cables: [
     { from: 'n', to: 'cr-f' }, { from: 'cr-f', to: 'cr-g' }, { from: 'cr-e', to: 'cr-g', port: 'gain' }, { from: 'cr-g', to: 'sum' },
     { from: 'n2', to: 'r1-f' }, { from: 'r1-f', to: 'r1-g' }, { from: 'r1-e', to: 'r1-g', port: 'gain' }, { from: 'r1-g', to: 'r1-d' }, { from: 'r1-d', to: 'sum' },
