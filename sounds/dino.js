@@ -292,6 +292,95 @@ export const DINO_PATCHES = {
       { from: 'call', to: 'air' },
     ] },
   // ════════════════════════════════════════════════════════════════════════════════
+  //  DINO — THE OPENING'S TALK (2026-12-25): what is said at the table, over the speaker and by your partner, as the game's
+  //  maker chose it: recorded, with two more voices for the scientists ("George leads, Bella reports", heard by him in one
+  //  film of the candidates; these are the very takes of that film). Your partner's three lines are in both voices, as above.
+  //  Made ready as the lines above (rigs/slice-1/sound/make_voice.sh: silence off, -20 LUFS); every clip was read back word
+  //  for word by speech to text (~/pw/elevenlabs/dino-people/opening/ready/READY.json). As recorded: no `semi`.
+  //  THE COUNTDOWN'S WORDS in LEAD OPENING IN, seconds from its start: "three" 0.70, "two" 2.02, "one" 3.50, over at 3.81:
+  //  whatever shows the numbers shows them at those moments.
+  // ════════════════════════════════════════════════════════════════════════════════
+  'DINO — MAN WERE READY': { group: 'PEOPLE', project: 'dino', name: 'Man: "We\'re ready. Let\'s go."', kind: 'perc', dur: 2.05, nodes: [
+      { id: 'call', type: 'clip', name: 'voice', file: 'dino/man_were_ready.mp3', speed: 1, level: 1, start: 0, delay: 0, x: 0, y: 0 },
+      { id: 'air', type: 'send', name: 'air', gain: 0.03, x: 300, y: 120 },
+      { id: 'out', type: 'out', name: 'output', gain: 0.9, x: 300, y: 0 },
+    ], cables: [
+      { from: 'call', to: 'out' },
+      { from: 'call', to: 'air' },
+    ] },
+  'DINO — MAN POWER IS OUT': { group: 'PEOPLE', project: 'dino', name: 'Man: "What was that? The power\'s out."', kind: 'perc', dur: 2.43, nodes: [
+      { id: 'call', type: 'clip', name: 'voice', file: 'dino/man_power_is_out.mp3', speed: 1, level: 1, start: 0, delay: 0, x: 0, y: 0 },
+      { id: 'air', type: 'send', name: 'air', gain: 0.03, x: 300, y: 120 },
+      { id: 'out', type: 'out', name: 'output', gain: 0.9, x: 300, y: 0 },
+    ], cables: [
+      { from: 'call', to: 'out' },
+      { from: 'call', to: 'air' },
+    ] },
+  'DINO — MAN WHERE ARE WE': { group: 'PEOPLE', project: 'dino', name: 'Man: "Where are we?"', kind: 'perc', dur: 1.11, nodes: [
+      { id: 'call', type: 'clip', name: 'voice', file: 'dino/man_where_are_we.mp3', speed: 1, level: 1, start: 0, delay: 0, x: 0, y: 0 },
+      { id: 'air', type: 'send', name: 'air', gain: 0.03, x: 300, y: 120 },
+      { id: 'out', type: 'out', name: 'output', gain: 0.9, x: 300, y: 0 },
+    ], cables: [
+      { from: 'call', to: 'out' },
+      { from: 'call', to: 'air' },
+    ] },
+  'DINO — WOMAN WERE READY': { group: 'PEOPLE', project: 'dino', name: 'Woman: "We\'re ready. Let\'s go."', kind: 'perc', dur: 1.7, nodes: [
+      { id: 'call', type: 'clip', name: 'voice', file: 'dino/woman_were_ready.mp3', speed: 1, level: 1, start: 0, delay: 0, x: 0, y: 0 },
+      { id: 'air', type: 'send', name: 'air', gain: 0.03, x: 300, y: 120 },
+      { id: 'out', type: 'out', name: 'output', gain: 0.9, x: 300, y: 0 },
+    ], cables: [
+      { from: 'call', to: 'out' },
+      { from: 'call', to: 'air' },
+    ] },
+  'DINO — WOMAN POWER IS OUT': { group: 'PEOPLE', project: 'dino', name: 'Woman: "What was that? The power\'s out."', kind: 'perc', dur: 2.1, nodes: [
+      { id: 'call', type: 'clip', name: 'voice', file: 'dino/woman_power_is_out.mp3', speed: 1, level: 1, start: 0, delay: 0, x: 0, y: 0 },
+      { id: 'air', type: 'send', name: 'air', gain: 0.03, x: 300, y: 120 },
+      { id: 'out', type: 'out', name: 'output', gain: 0.9, x: 300, y: 0 },
+    ], cables: [
+      { from: 'call', to: 'out' },
+      { from: 'call', to: 'air' },
+    ] },
+  'DINO — WOMAN WHERE ARE WE': { group: 'PEOPLE', project: 'dino', name: 'Woman: "Where are we?"', kind: 'perc', dur: 1.49, nodes: [
+      { id: 'call', type: 'clip', name: 'voice', file: 'dino/woman_where_are_we.mp3', speed: 1, level: 1, start: 0, delay: 0, x: 0, y: 0 },
+      { id: 'air', type: 'send', name: 'air', gain: 0.03, x: 300, y: 120 },
+      { id: 'out', type: 'out', name: 'output', gain: 0.9, x: 300, y: 0 },
+    ], cables: [
+      { from: 'call', to: 'out' },
+      { from: 'call', to: 'air' },
+    ] },
+  'DINO — LEAD IS EVERYONE READY': { group: 'PEOPLE', project: 'dino', name: 'Head researcher: "Is everyone ready?"', kind: 'perc', dur: 0.96, nodes: [
+      { id: 'call', type: 'clip', name: 'voice', file: 'dino/lead_is_everyone_ready.mp3', speed: 1, level: 1, start: 0, delay: 0, x: 0, y: 0 },
+      { id: 'air', type: 'send', name: 'air', gain: 0.03, x: 300, y: 120 },
+      { id: 'out', type: 'out', name: 'output', gain: 0.9, x: 300, y: 0 },
+    ], cables: [
+      { from: 'call', to: 'out' },
+      { from: 'call', to: 'air' },
+    ] },
+  'DINO — LEAD OPENING IN': { group: 'PEOPLE', project: 'dino', name: 'Head researcher: "Opening in three, two, one."', kind: 'perc', dur: 3.81, nodes: [
+      { id: 'call', type: 'clip', name: 'voice', file: 'dino/lead_opening_in.mp3', speed: 1, level: 1, start: 0, delay: 0, x: 0, y: 0 },
+      { id: 'air', type: 'send', name: 'air', gain: 0.03, x: 300, y: 120 },
+      { id: 'out', type: 'out', name: 'output', gain: 0.9, x: 300, y: 0 },
+    ], cables: [
+      { from: 'call', to: 'out' },
+      { from: 'call', to: 'air' },
+    ] },
+  'DINO — SCIENTIST CAPACITORS': { group: 'PEOPLE', project: 'dino', name: 'Scientist: "Capacitors are charged."', kind: 'perc', dur: 1.53, nodes: [
+      { id: 'call', type: 'clip', name: 'voice', file: 'dino/scientist_capacitors.mp3', speed: 1, level: 1, start: 0, delay: 0, x: 0, y: 0 },
+      { id: 'air', type: 'send', name: 'air', gain: 0.03, x: 300, y: 120 },
+      { id: 'out', type: 'out', name: 'output', gain: 0.9, x: 300, y: 0 },
+    ], cables: [
+      { from: 'call', to: 'out' },
+      { from: 'call', to: 'air' },
+    ] },
+  'DINO — SCIENTIST COOLING': { group: 'PEOPLE', project: 'dino', name: 'Scientist: "Cooling is holding."', kind: 'perc', dur: 1.26, nodes: [
+      { id: 'call', type: 'clip', name: 'voice', file: 'dino/scientist_cooling.mp3', speed: 1, level: 1, start: 0, delay: 0, x: 0, y: 0 },
+      { id: 'air', type: 'send', name: 'air', gain: 0.03, x: 300, y: 120 },
+      { id: 'out', type: 'out', name: 'output', gain: 0.9, x: 300, y: 0 },
+    ], cables: [
+      { from: 'call', to: 'out' },
+      { from: 'call', to: 'air' },
+    ] },
+  // ════════════════════════════════════════════════════════════════════════════════
   //  DINO — FOOTSTEPS (SLICE 1): Pi Nebula's own (sounds/pi-nebula.js 'STEP — ...', heard and kept by the game's maker), node for
   //  node, under the island's names: FLOOR is its METAL (the station's deck; here the lab's floor), EARTH its DIRT, GRASS, SAND, and
   //  WADING its SPLASH. One step each, a foot landing: played once for each foot as it lands, walking or running (a run
