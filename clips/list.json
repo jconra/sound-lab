@@ -17,11 +17,17 @@
  "dino/longneck_call.mp3",
  "dino/longneck_hurt.mp3",
  "dino/longneck_warning.mp3",
+ "dino/man_lets_go.mp3",
+ "dino/man_look_at_that.mp3",
+ "dino/man_what_was_that.mp3",
  "dino/raptor_call.mp3",
  "dino/raptor_hurt.mp3",
  "dino/raptor_warning.mp3",
  "dino/runner_call.mp3",
  "dino/runner_hurt.mp3",
  "dino/runner_warning.mp3",
- "dino/sea_breath.mp3"
+ "dino/sea_breath.mp3",
+ "dino/woman_lets_go.mp3",
+ "dino/woman_look_at_that.mp3",
+ "dino/woman_what_was_that.mp3"
 ]
