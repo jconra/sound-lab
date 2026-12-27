@@ -5464,7 +5464,8 @@ export const DINO_PATCHES = {
 
   // ════════════════════════════════════════════════════════════════════════════════
   //  DINO — ROUND THE TABLE (2026-12-27): the slides, before the game: the view going over to somebody, a small tick for a choice, how scary it is to be (FRIENDLY two soft
-  //  notes, ADVENTURE a deep skin struck twice; scary is THUNDER FAR itself), and WHITE RISES, one second up to the white that takes you back to your island.
+  //  notes, ADVENTURE a deep skin struck twice; scary is THUNDER FAR itself), and WHITE RISES, a second of it: up at once with the white that takes
+  //  you back to your island, and falling away with it.
   // ════════════════════════════════════════════════════════════════════════════════
   'DINO — VIEW GOES OVER': { group: 'ROUND THE TABLE', project: 'dino', name: 'The view goes over to somebody at the table', kind: 'perc', dur: 0.5, nodes: [
     { id: 'n', type: 'noise', name: 'noise', freq: 600, steps: 256, loopLen: 1, rate: 1, level: 1 },
@@ -5567,34 +5568,34 @@ export const DINO_PATCHES = {
     { from: 'tone', to: 't>sk-f' }, { from: 't>sk-f', to: 'sk-f', port: 'freq' }, { from: 'tone', to: 't>bo-f' }, { from: 't>bo-f', to: 'bo-f', port: 'freq' }, { from: 'tone', to: 't>ha-f' }, { from: 't>ha-f', to: 'ha-f', port: 'freq' }, { from: 'tone', to: 't>n3' }, { from: 't>n3', to: 'n3', port: 'rate' },
     { from: 'sum', to: 'top' }, { from: 'top', to: 'air' }, { from: 'top', to: 'out' },
   ] },
-  'DINO — WHITE RISES': { group: 'ROUND THE TABLE', project: 'dino', name: 'Back to your island: the white rises (full at 1.0 s)', kind: 'light', dur: 1.9, nodes: [
+  'DINO — WHITE RISES': { group: 'ROUND THE TABLE', project: 'dino', name: 'Back to your island: the white comes up at once (full at 0.07 s) and falls away', kind: 'light', dur: 1.3, nodes: [
     { id: 'n', type: 'noise', name: 'noise', freq: 600, steps: 256, loopLen: 1, rate: 1, level: 1 },
     { id: 'n2', type: 'noise', name: 'noise', freq: 600, steps: 256, loopLen: 0.7, rate: 1, level: 1 },
     { id: 'n3', type: 'noise', name: 'noise', freq: 600, steps: 256, loopLen: 1.3, rate: 1, level: 1 },
     { id: 'w1', type: 'noise', name: 'never even', freq: 600, steps: 256, loopLen: 1, rate: 0.000229, level: 0.16 },
-    { id: 'ri-f', type: 'filter', name: 'it gathers', ftype: 'bandpass', freq: 300, Q: 0.6, freqEnd: 3600, glide: 1 },
-    { id: 'ri-g', type: 'gain', name: 'it gathers', gain: 0 },
-    { id: 'ri-e', type: 'env', name: 'it gathers', peak: 1.5, attack: 1, decay: 0.35, sustain: 0, attackCurve: 'lin', floor: 0.018 },
-    { id: 'ri-a', type: 'gain', name: 'it gathers', gain: 0.8 },
-    { id: 'lo-f', type: 'filter', name: 'under you', ftype: 'lowpass', freq: 90, Q: 0.9 },
+    { id: 'ri-f', type: 'filter', name: 'the white', ftype: 'bandpass', freq: 2700, Q: 0.5, freqEnd: 420, glide: 0.75 },
+    { id: 'ri-g', type: 'gain', name: 'the white', gain: 0 },
+    { id: 'ri-e', type: 'env', name: 'the white', peak: 1.3, attack: 0.065, decay: 0.5, sustain: 0 },
+    { id: 'ri-a', type: 'gain', name: 'the white', gain: 0.8 },
+    { id: 'lo-f', type: 'filter', name: 'under you', ftype: 'lowpass', freq: 95, Q: 0.9 },
     { id: 'lo-g', type: 'gain', name: 'under you', gain: 0 },
-    { id: 'lo-e', type: 'env', name: 'under you', peak: 2.4, attack: 0.9, decay: 0.5, sustain: 0, attackCurve: 'lin', floor: 0.029, delay: 0.1 },
-    { id: 'hu-f', type: 'filter', name: 'and it is white', ftype: 'bandpass', freq: 520, Q: 0.5, freqEnd: 240, glide: 1.4 },
-    { id: 'hu-g', type: 'gain', name: 'and it is white', gain: 0 },
-    { id: 'hu-e', type: 'env', name: 'and it is white', peak: 1, attack: 0.012, decay: 0.3, sustain: 0, delay: 1 },
+    { id: 'lo-e', type: 'env', name: 'under you', peak: 2.6, attack: 0.05, decay: 0.42, sustain: 0 },
+    { id: 'hu-f', type: 'filter', name: 'the air of another place', ftype: 'bandpass', freq: 520, Q: 0.5, freqEnd: 240, glide: 0.9 },
+    { id: 'hu-g', type: 'gain', name: 'the air of another place', gain: 0 },
+    { id: 'hu-e', type: 'env', name: 'the air of another place', peak: 0.8, attack: 0.12, decay: 0.6, sustain: 0, attackCurve: 'lin', floor: 0.008, delay: 0.05 },
     { id: 'a-o', type: 'osc', name: 'the light', wave: 'sine', freq: 261.63, level: 1 },
     { id: 'a-g', type: 'gain', name: 'the light', gain: 0 },
-    { id: 'a-e', type: 'env', name: 'the light', peak: 0.1, attack: 0.85, decay: 0.6, sustain: 0, attackCurve: 'lin', floor: 0.0012, delay: 0.15 },
+    { id: 'a-e', type: 'env', name: 'the light', peak: 0.1, attack: 0.07, decay: 0.8, sustain: 0, attackCurve: 'lin', floor: 0.0012 },
     { id: 'b-o', type: 'osc', name: 'the light', wave: 'sine', freq: 392, level: 1 },
     { id: 'b-g', type: 'gain', name: 'the light', gain: 0 },
-    { id: 'b-e', type: 'env', name: 'the light', peak: 0.09, attack: 0.65, decay: 0.6, sustain: 0, attackCurve: 'lin', floor: 0.0011, delay: 0.35 },
+    { id: 'b-e', type: 'env', name: 'the light', peak: 0.09, attack: 0.07, decay: 0.9, sustain: 0, attackCurve: 'lin', floor: 0.0011, delay: 0.01 },
     { id: 'c-o', type: 'osc', name: 'the light', wave: 'sine', freq: 523.25, level: 1 },
     { id: 'c-g', type: 'gain', name: 'the light', gain: 0 },
-    { id: 'c-e', type: 'env', name: 'the light', peak: 0.08, attack: 0.45, decay: 0.7, sustain: 0, attackCurve: 'lin', floor: 0.00096, delay: 0.55 },
+    { id: 'c-e', type: 'env', name: 'the light', peak: 0.07, attack: 0.08, decay: 1, sustain: 0, attackCurve: 'lin', floor: 0.00084, delay: 0.02 },
     { id: 'sum', type: 'gain', name: 'all of it', gain: 1 },
     { id: 'top', type: 'filter', name: 'top end off', ftype: 'lowpass', freq: 7500, Q: 0.2 },
     { id: 'air', type: 'send', name: 'air', gain: 0.12 },
-    { id: 'out', type: 'out', name: 'output', gain: 0.2 },
+    { id: 'out', type: 'out', name: 'output', gain: 0.3 },
   ], cables: [
     { from: 'n', to: 'ri-f' }, { from: 'ri-f', to: 'ri-g' }, { from: 'ri-e', to: 'ri-g', port: 'gain' }, { from: 'ri-g', to: 'ri-a' }, { from: 'w1', to: 'ri-a', port: 'gain' }, { from: 'ri-a', to: 'sum' },
     { from: 'n3', to: 'lo-f' }, { from: 'lo-f', to: 'lo-g' }, { from: 'lo-e', to: 'lo-g', port: 'gain' }, { from: 'lo-g', to: 'sum' },
