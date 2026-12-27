@@ -4334,18 +4334,18 @@ export const DINO_PATCHES = {
   //  KNOB: tone, -0.6 .. 0.6, thrown afresh every play.
   // ════════════════════════════════════════════════════════════════════════════════
   'DINO — ALARM': { group: 'NIGHTS', project: 'dino', name: 'The base\'s alarm: a patient two-tone horn (goes on until let go)', kind: 'engine', dur: 20, nodes: [
-    { id: 'a-o', type: 'osc', name: 'the first tone', wave: 'triangle', freq: 392, voices: 2, detune: 3, level: 0.8 },
+    { id: 'a-o', type: 'osc', name: 'the first tone', wave: 'triangle', freq: 392, level: 0.8 },
     { id: 'a-o2', type: 'osc', name: 'the first tone, its octave under', wave: 'triangle', freq: 196, level: 0.55 },
     { id: 'a-s', type: 'osc', name: 'the first tone comes and goes', wave: 'custom', harm: { real: [0, 0.2448, 0.0208, -0.0896, -0.0541, -0.0046, -0.0181, -0.0472, -0.0421, -0.0231, -0.0214, -0.0289, -0.0279, -0.0217, -0.0191, -0.0181, -0.0157, -0.0135, -0.0117, -0.0088, -0.0059, -0.0043, -0.0033, -0.0019, -0.0008, -0.0003, 0, 0.0001, 0.0001, 0.0001, 0], imag: [0, 0.2298, 0.2588, 0.1307, 0.0326, 0.0366, 0.0618, 0.044, 0.0131, 0.0081, 0.0158, 0.0122, 0.0021, -0.0018, -0.0019, -0.0038, -0.0057, -0.0063, -0.0073, -0.0081, -0.0073, -0.006, -0.0053, -0.0047, -0.0036, -0.0025, -0.0017, -0.001, -0.0005, -0.0002, -0.0001] }, freq: 0.2941, level: 0.8537 },
     { id: 'a-g', type: 'gain', name: 'the first tone', gain: 0.182 },
-    { id: 'b-o', type: 'osc', name: 'the second, lower', wave: 'triangle', freq: 329.6, voices: 2, detune: 3, level: 0.8 },
+    { id: 'b-o', type: 'osc', name: 'the second, lower', wave: 'triangle', freq: 329.6, level: 0.8 },
     { id: 'b-o2', type: 'osc', name: 'the second, lower, its octave under', wave: 'triangle', freq: 164.8, level: 0.55 },
     { id: 'b-s', type: 'osc', name: 'the second, lower comes and goes', wave: 'custom', harm: { real: [0, -0.2434, -0.057, 0.1208, 0.007, -0.052, -0.024, 0.0488, 0.0092, -0.0264, -0.0175, 0.0263, 0.0112, -0.017, -0.013, 0.0144, 0.0115, -0.011, -0.0093, 0.0067, 0.0081, -0.0049, -0.005, 0.0022, 0.0033, -0.0011, -0.0016, 0.0004, 0.0005, 0, -0.0001], imag: [0, 0.2944, -0.2621, 0.0432, 0.0323, 0.0505, -0.0751, 0.0033, 0.0221, 0.0244, -0.034, -0.0087, 0.0176, 0.0145, -0.017, -0.0117, 0.0126, 0.0102, -0.0084, -0.0092, 0.0062, 0.0062, -0.0031, -0.0043, 0.0017, 0.0023, -0.0006, -0.001, 0.0002, 0.0002, 0] }, freq: 0.2941, level: 0.8255 },
     { id: 'b-g', type: 'gain', name: 'the second, lower', gain: 0.2129 },
     { id: 'sum', type: 'gain', name: 'all of it', gain: 1 },
     { id: 'top', type: 'filter', name: 'top end off', ftype: 'lowpass', freq: 1500, Q: 0.3 },
     { id: 'air', type: 'send', name: 'air', gain: 0.12 },
-    { id: 'out', type: 'out', name: 'output', gain: 0.11 },
+    { id: 'out', type: 'out', name: 'output', gain: 0.165 },
   ], cables: [
     { from: 'a-o', to: 'a-g' }, { from: 'a-o2', to: 'a-g' }, { from: 'a-s', to: 'a-g', port: 'gain' }, { from: 'a-g', to: 'sum' },
     { from: 'b-o', to: 'b-g' }, { from: 'b-o2', to: 'b-g' }, { from: 'b-s', to: 'b-g', port: 'gain' }, { from: 'b-g', to: 'sum' },
