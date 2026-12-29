@@ -412,6 +412,7 @@ export function patchIsFinite(patch) { return patchAutoStopTime(patch) != null; 
 //   gain — velocity, into the OUT node.
 //
 // A CLIP (a recording) is transposed by its speed, as a tape is: higher and shorter, or lower and longer.
+// A node marked `still: true` is left as it is written: a vibrato's beat, a body's own ring.
 // NOISE is deliberately never transposed. It is what the drums are made of, and pitching a snare
 // with the melody is not a thing anybody wants.
 export function voicePatch(patch, { semi = 0, gain = 1, len = null } = {}) {
@@ -431,6 +432,7 @@ export function voicePatch(patch, { semi = 0, gain = 1, len = null } = {}) {
     return o;
   };
   const nodes = patch.nodes.map(n => {
+    if (n.still) return n;          // (the same at every pitch: a player's vibrato, the wooden body of a cello)
     if (n.type === 'osc') return scale(n, ['freq', 'freqMod']);
     if (n.type === 'clip') return { ...n, speed: (n.speed ?? 1) * r };
     if (n.type === 'filter') return scale(n, ['freq', 'freqPeak', 'freqEnd']);
